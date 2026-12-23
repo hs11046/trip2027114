@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>北陆温泉行 · 2027 日本冬季 8泊9日交互地图</title>
+  <link rel="stylesheet" href="leaflet.min.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Full-Viewport Interactive Map -->
+  <div id="map"></div>
+
+  <!-- Top Floating HUD -->
+  <header class="top-hud">
+    <div class="brand-pill glass">
+      <div class="brand-seal"><span>北陆</span><span>冬旅</span></div>
+      <div class="brand-info">
+        <h1>
+          北陆温泉行
+          <span class="brand-tag">2027.01.14–22</span>
+        </h1>
+        <div class="brand-meta">
+          <span>8泊9日 · 2人</span>
+          <span>·</span>
+          <span>❄️ -7°C ~ 10°C</span>
+          <span>·</span>
+          <span>📶 移动Wi-Fi</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Category Layer Filters -->
+    <div class="hud-center glass" id="filterBar">
+      <button class="filter-chip active" data-filter="hotel"><span class="dot" style="background:var(--hotel)"></span>已订住宿</button>
+      <button class="filter-chip active" data-filter="confirmed"><span class="dot" style="background:var(--confirmed)"></span>已定行程</button>
+      <button class="filter-chip active" data-filter="food"><span class="dot" style="background:var(--food)"></span>美食推荐</button>
+      <button class="filter-chip active" data-filter="onsen"><span class="dot" style="background:var(--onsen)"></span>温泉</button>
+      <button class="filter-chip active" data-filter="sight"><span class="dot" style="background:var(--sight)"></span>景点</button>
+      <button class="filter-chip active" data-filter="shopping"><span class="dot" style="background:var(--shopping)"></span>二奢</button>
+      <button class="filter-chip active" data-filter="altRoutes"><span class="dot" style="background:#64748b"></span>可选路线</button>
+    </div>
+
+    <!-- Right Actions -->
+    <div class="hud-actions">
+      <div class="budget-pill glass" id="budgetPill" title="点击查看每日交通费用明细">
+        <div>
+          <div class="budget-label">2人交通估价</div>
+          <div class="budget-val" id="totalBudgetDisplay">¥0</div>
+        </div>
+      </div>
+      <button class="hud-btn" id="sharePlanBtn" title="复制包含你当前所选路线与推荐店铺的链接发给好友">🔗 分享方案</button>
+      <button class="hud-btn" id="playJourneyBtn" title="按天自动漫游整个日本冬旅路线">▶ 漫游</button>
+      <button class="hud-btn primary" id="openGuideBtn">🧳 住宿 & 锦囊</button>
+    </div>
+  </header>
+
+  <!-- Collapsed Drawer Re-open Pill -->
+  <button class="drawer-toggle-fab glass" id="reopenDrawerBtn">☰ 展开行程与路线面板</button>
+
+  <!-- Left Floating Day & Route Drawer -->
+  <aside class="left-drawer glass" id="leftDrawer">
+    <div class="drawer-header">
+      <div>
+        <div class="drawer-day-badge" id="drawerBadge">
+          <span>ALL DAYS</span>
+        </div>
+        <h2 class="drawer-title" id="drawerTitle">日本冬旅全景路线</h2>
+        <p class="drawer-sub" id="drawerSub">点击下方日期切换单日路线对比与美食/景点推荐</p>
+      </div>
+      <button class="icon-btn" id="collapseDrawerBtn" title="收起面板以全屏浏览地图">✕</button>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+  </aside>
+
+  <!-- Right Floating POI / Hotel Detail Inspector -->
+  <aside class="poi-inspector glass" id="poiInspector"></aside>
+
+  <!-- Bottom-Right Basemap Switcher -->
+  <div class="map-bottom-right-controls">
+    <div class="basemap-switcher glass">
+      <button class="basemap-btn active" data-basemap="gsi">日本淡色</button>
+      <button class="basemap-btn" data-basemap="esri">街道</button>
+      <button class="basemap-btn" data-basemap="topo">雪山地形</button>
+      <button class="basemap-btn" data-basemap="osm">彩绘详图</button>
+    </div>
+  </div>
+
+  <!-- Bottom Floating Day Timeline Dock -->
+  <nav class="bottom-dock glass" id="dayDock"></nav>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast"></div>
+
+  <!-- Modal: Hotels / Budget / Packing Guide -->
+  <div class="modal-backdrop" id="guideModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>北陆温泉行 · 实用总览</h2>
+        <button class="icon-btn" id="closeGuideModal">✕</button>
+      </div>
+      <div class="modal-tabs" id="modalTabs">
+        <button class="modal-tab active" data-tab="hotels">🏨 已订住宿 (5家)</button>
+        <button class="modal-tab" data-tab="budget">💴 交通预算明细</button>
+        <button class="modal-tab" data-tab="tips">❄️ 冬季穿衣 & QR套票</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <script src="leaflet.min.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
