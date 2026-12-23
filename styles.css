@@ -128,7 +128,7 @@ html, body {
   width: 38px;
   height: 38px;
   border-radius: 11px;
-  background: linear-gradient(135deg, #1b2d4f 0%, #2a4873 100%);
+  background: linear-gradient(135deg, #b83227 0%, #7c1d26 100%);
   color: #f9f5ec;
   display: flex;
   flex-direction: column;
@@ -145,13 +145,14 @@ html, body {
 
 .brand-info h1 {
   font-family: 'Songti SC', 'STSong', 'Noto Serif SC', Georgia, serif;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.3px;
+  letter-spacing: 0.2px;
   color: var(--ink);
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
+  white-space: nowrap;
 }
 
 .brand-tag {
