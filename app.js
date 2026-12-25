@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const STORAGE_ROUTES = 'jp2027_selected_routes_v1';
-  const STORAGE_PICKS = 'jp2027_picked_stops_v1';
+  const STORAGE_ROUTES = 'jp2027_selected_routes_v2';
+  const STORAGE_PICKS = 'jp2027_picked_stops_v2';
 
   // ==================== STATE ====================
   const urlParams = new URLSearchParams(window.location.search);
@@ -514,7 +514,7 @@
           </div>
           <div class="overview-stat">
             <div class="overview-stat-k">已定核心体验</div>
-            <div class="overview-stat-v">钱包 · 相扑 · 叙々苑</div>
+            <div class="overview-stat-v">相扑 · 叙々苑 · 西园寺圣地</div>
           </div>
         </div>
 
