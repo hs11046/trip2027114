@@ -25,6 +25,8 @@
       altRoutes: true
     },
     activeStopId: null,
+    drawerTab: 'routes', // 'routes' | 'places'
+    placeFilter: 'all',  // 'all' | 'picked' | 'food' | 'sight' | 'shopping' | 'calm'
     basemap: 'gsi',
     isPlaying: false,
     playTimer: null,
@@ -567,9 +569,12 @@
     const badgeEl = document.getElementById('drawerBadge');
     const titleEl = document.getElementById('drawerTitle');
     const subEl = document.getElementById('drawerSub');
+    const tabsEl = document.getElementById('drawerTabs');
     const bodyEl = document.getElementById('drawerBody');
+    const prevScroll = bodyEl.scrollTop;
 
     if (state.view === 'overview') {
+      tabsEl.style.display = 'none';
       badgeEl.innerHTML = `<span>全景总览 · 8泊9日</span><span class="drawer-weather">❄️ ${TRIP_META.tempRange}</span>`;
       titleEl.textContent = TRIP_META.title;
       subEl.textContent = '已同步 Agoda 5家已订住宿；所有暂定路线与推荐店铺均可在地图上点选切换';
@@ -625,41 +630,159 @@
       return;
     }
 
-    // Single day drawer
+    // Single day drawer (Separated Tabs: Routes & Timetables vs Shops & Sights)
     const dayObj = getDay(state.view);
     const activeRoute = getActiveRoute(dayObj);
     const hotel = HOTELS[dayObj.hotelKey];
+
+    const routeTabCount = dayObj.routes.length + (dayObj.backupTransits ? dayObj.backupTransits.length : 0);
+    const nonTransitStops = dayObj.stops.filter(s => s.category !== 'transit');
+    const foodStops = dayObj.stops.filter(s => s.category === 'food' || s.id === 'd2-jojoen');
+    const sightOnsenStops = dayObj.stops.filter(s => s.category === 'sight' || s.category === 'onsen');
+    const shoppingStops = dayObj.stops.filter(s => s.category === 'shopping');
 
     badgeEl.innerHTML = `<span>DAY ${dayObj.day} · ${dayObj.date} (${dayObj.weekday})</span><span class="drawer-weather">${dayObj.weatherIcon} ${dayObj.weather}</span>`;
     titleEl.textContent = dayObj.title;
     subEl.textContent = dayObj.subtitle;
 
-    const routesHtml = dayObj.routes.map(r => {
-      const isActive = r.id === activeRoute.id;
-      return `
-        <div class="route-card ${isActive ? 'active' : ''}" data-select-route="${r.id}">
-          <div class="route-card-top">
-            <div class="route-card-title">
-              <span class="route-swatch" style="background:${r.color}"></span>
-              <span>${r.label}</span>
-            </div>
-            <span class="route-badge ${r.badgeType || 'alt'}">${isActive ? '✓ 当前方案' : r.badge}</span>
-          </div>
-          <div class="route-metrics">
-            <span>⏱ <span class="mono">${r.duration}</span></span>
-            <span>💴 <span class="mono">${formatJPY(r.costPerPerson)}</span>/人 (2人 ${formatJPY(r.costPerPerson * 2)})</span>
-          </div>
-          <div class="route-summary">${r.summary}</div>
-          ${isActive ? `
-            <div class="route-steps">
-              ${r.steps.map(st => `<div class="route-step-item"><span class="route-step-dot"></span><span>${st}</span></div>`).join('')}
-            </div>
-          ` : ''}
-        </div>
-      `;
-    }).join('');
+    // Render 2-tab switcher
+    tabsEl.style.display = 'grid';
+    tabsEl.innerHTML = `
+      <button class="drawer-tab-btn ${state.drawerTab === 'routes' ? 'active' : ''}" data-drawer-tab="routes">
+        <span>🚆 路线与时刻</span>
+        <span class="drawer-tab-count">${dayObj.routes.length}</span>
+      </button>
+      <button class="drawer-tab-btn ${state.drawerTab === 'places' ? 'active' : ''}" data-drawer-tab="places">
+        <span>🍽️ 店铺与景点</span>
+        <span class="drawer-tab-count">${nonTransitStops.length}</span>
+      </button>
+    `;
+    tabsEl.querySelectorAll('[data-drawer-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.drawerTab = btn.dataset.drawerTab;
+        bodyEl.scrollTop = 0;
+        renderDrawer();
+      });
+    });
 
-    const stopsHtml = dayObj.stops.map(s => {
+    if (state.drawerTab === 'routes') {
+      const routesHtml = dayObj.routes.map(r => {
+        const isActive = r.id === activeRoute.id;
+        return `
+          <div class="route-card ${isActive ? 'active' : ''}" data-select-route="${r.id}">
+            <div class="route-card-top">
+              <div class="route-card-title">
+                <span class="route-swatch" style="background:${r.color}"></span>
+                <span>${r.label}</span>
+              </div>
+              <span class="route-badge ${r.badgeType || 'alt'}">${isActive ? '✓ 当前方案' : r.badge}</span>
+            </div>
+            <div class="route-metrics">
+              <span>⏱ <span class="mono">${r.duration}</span></span>
+              <span>💴 <span class="mono">${formatJPY(r.costPerPerson)}</span>/人 (2人 ${formatJPY(r.costPerPerson * 2)})</span>
+            </div>
+            <div class="route-summary">${r.summary}</div>
+            ${isActive ? `
+              <div class="route-steps">
+                ${r.steps.map(st => `<div class="route-step-item"><span class="route-step-dot"></span><span>${st}</span></div>`).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      bodyEl.innerHTML = `
+        <div class="context-jump-bar" id="jumpToPlacesBar">
+          <span>当日含 <strong>${foodStops.length} 家餐厅</strong> · <strong>${nonTransitStops.length} 个打卡/逛街点</strong></span>
+          <span class="context-jump-cta">去挑店 →</span>
+        </div>
+
+        <div>
+          <div class="section-label">
+            <span>可选路线方案（暂定 · 点选即切）</span>
+            <span>${dayObj.routes.length} 个方案</span>
+          </div>
+          <div class="route-options-list">${routesHtml}</div>
+        </div>
+
+        ${dayObj.backupTransits && dayObj.backupTransits.length ? `
+          <div>
+            <div class="section-label">
+              <span>🚌 短途备选公交 & 时刻表（防错车）</span>
+              <span>${dayObj.backupTransits.length} 条时刻</span>
+            </div>
+            <div class="transit-backup-list">
+              ${dayObj.backupTransits.map((tt, idx) => renderTimetableCardHtml(tt, dayObj.day === 5 && idx < 2)).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        ${hotel ? `
+          <div>
+            <div class="section-label"><span>${dayObj.day === 9 ? '退房住宿（Agoda 已确认）' : '当日入住酒店（Agoda 已确认）'}</span></div>
+            <div class="hotel-banner" id="drawerHotelCard">
+              <img class="hotel-thumb" src="${hotel.image}" alt="${hotel.name}" onerror="this.style.display='none'" />
+              <div class="hotel-banner-info">
+                <div class="hotel-banner-tag">🏨 Agoda 已预订 · ${hotel.nights}</div>
+                <div class="hotel-banner-name">${hotel.name}</div>
+                <div class="hotel-banner-sub">${hotel.room}</div>
+                <div class="hotel-banner-sub">入住 ${hotel.checkIn} / 退房 ${hotel.checkOut}</div>
+              </div>
+            </div>
+          </div>
+        ` : ''}
+      `;
+
+      document.getElementById('jumpToPlacesBar').onclick = () => {
+        state.drawerTab = 'places';
+        bodyEl.scrollTop = 0;
+        renderDrawer();
+      };
+
+      bodyEl.querySelectorAll('[data-select-route]').forEach(el => {
+        el.addEventListener('click', () => switchRoute(dayObj.day, el.dataset.selectRoute));
+      });
+
+      const hotelCard = document.getElementById('drawerHotelCard');
+      if (hotelCard && hotel) {
+        hotelCard.addEventListener('click', () => {
+          inspectHotel(hotel);
+          map.flyTo([hotel.lat, hotel.lng], Math.max(map.getZoom(), 15), { duration: 0.7 });
+        });
+      }
+      bodyEl.scrollTop = prevScroll;
+      return;
+    }
+
+    // Tab 2: Places (Restaurants, Sights, Onsen, Shopping, Hubs)
+    const filterMatches = s => {
+      if (state.placeFilter === 'all') return s.category !== 'transit';
+      if (state.placeFilter === 'picked') return s.status === 'confirmed' || state.pickedStops.has(s.id);
+      if (state.placeFilter === 'food') return s.category === 'food' || s.id === 'd2-jojoen';
+      if (state.placeFilter === 'sight') return s.category === 'sight' || s.category === 'onsen';
+      if (state.placeFilter === 'shopping') return s.category === 'shopping';
+      if (state.placeFilter === 'calm') return s.crowd && (s.crowd.level === 'low' || s.crowd.level === 'medium');
+      if (state.placeFilter === 'transit') return s.category === 'transit';
+      return true;
+    };
+
+    let filteredStops = dayObj.stops.filter(filterMatches);
+    if (filteredStops.length === 0 && state.placeFilter !== 'all') {
+      state.placeFilter = 'all';
+      filteredStops = dayObj.stops.filter(filterMatches);
+    }
+
+    const subFilters = [
+      { key: 'all', label: `全部 (${nonTransitStops.length})` },
+      { key: 'picked', label: '⭐ 已定/已选' },
+      { key: 'food', label: `🍜 美食 (${foodStops.length})` },
+      ...(foodStops.length ? [{ key: 'calm', label: '🟢 避开长队' }] : []),
+      ...(sightOnsenStops.length ? [{ key: 'sight', label: `♨️ 景点 (${sightOnsenStops.length})` }] : []),
+      ...(shoppingStops.length ? [{ key: 'shopping', label: `🛍️ 二奢 (${shoppingStops.length})` }] : []),
+      { key: 'transit', label: '🚉 车站' }
+    ];
+
+    const stopsHtml = filteredStops.map(s => {
       const cat = CATEGORY_META[s.category] || CATEGORY_META.sight;
       const belongsToOtherRoute = Array.isArray(s.routeIds) && !s.routeIds.includes(activeRoute.id);
       const isPicked = s.status !== 'confirmed' && state.pickedStops.has(s.id);
@@ -688,62 +811,34 @@
     }).join('');
 
     bodyEl.innerHTML = `
-      <div>
-        <div class="section-label">
-          <span>可选路线方案（暂定 · 点选即切）</span>
-          <span>${dayObj.routes.length} 个方案</span>
-        </div>
-        <div class="route-options-list">${routesHtml}</div>
+      <div class="context-jump-bar" id="jumpToRoutesBar">
+        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">🚆 当前：<strong>${activeRoute.label.split('·')[0].trim()}</strong> · ${formatJPY(activeRoute.costPerPerson)}/人</span>
+        <span class="context-jump-cta">切路线/时刻 →</span>
       </div>
 
-      ${dayObj.backupTransits && dayObj.backupTransits.length ? `
-        <div>
-          <div class="section-label">
-            <span>🚌 短途备选公交 & 时刻表（防错车）</span>
-            <span>点击展开</span>
-          </div>
-          <div class="transit-backup-list">
-            ${dayObj.backupTransits.map((tt, idx) => renderTimetableCardHtml(tt, dayObj.day === 5 && idx < 2)).join('')}
-          </div>
-        </div>
-      ` : ''}
+      <div class="places-subfilters">
+        ${subFilters.map(f => `
+          <button class="subfilter-pill ${state.placeFilter === f.key ? 'active' : ''}" data-place-filter="${f.key}">${f.label}</button>
+        `).join('')}
+      </div>
 
-      ${hotel ? `
-        <div>
-          <div class="section-label"><span>${dayObj.day === 9 ? '退房住宿（Agoda 已确认）' : '当日入住酒店（Agoda 已确认）'}</span></div>
-          <div class="hotel-banner" id="drawerHotelCard">
-            <img class="hotel-thumb" src="${hotel.image}" alt="${hotel.name}" onerror="this.style.display='none'" />
-            <div class="hotel-banner-info">
-              <div class="hotel-banner-tag">🏨 Agoda 已预订 · ${hotel.nights}</div>
-              <div class="hotel-banner-name">${hotel.name}</div>
-              <div class="hotel-banner-sub">${hotel.room}</div>
-              <div class="hotel-banner-sub">入住 ${hotel.checkIn} / 退房 ${hotel.checkOut}</div>
-            </div>
-          </div>
-        </div>
-      ` : ''}
-
-      <div>
-        <div class="section-label">
-          <span>当日点位与美食/体验推荐</span>
-          <span>点击地图定位</span>
-        </div>
-        <div class="stops-list">${stopsHtml}</div>
+      <div class="stops-list">
+        ${stopsHtml || '<div style="font-size:12px;color:var(--ink-subtle);padding:16px 4px;text-align:center;">该筛选下暂无点位</div>'}
       </div>
     `;
 
-    // Bind events
-    bodyEl.querySelectorAll('[data-select-route]').forEach(el => {
-      el.addEventListener('click', () => switchRoute(dayObj.day, el.dataset.selectRoute));
-    });
+    document.getElementById('jumpToRoutesBar').onclick = () => {
+      state.drawerTab = 'routes';
+      bodyEl.scrollTop = 0;
+      renderDrawer();
+    };
 
-    const hotelCard = document.getElementById('drawerHotelCard');
-    if (hotelCard && hotel) {
-      hotelCard.addEventListener('click', () => {
-        inspectHotel(hotel);
-        map.flyTo([hotel.lat, hotel.lng], Math.max(map.getZoom(), 15), { duration: 0.7 });
+    bodyEl.querySelectorAll('[data-place-filter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.placeFilter = btn.dataset.placeFilter;
+        renderDrawer();
       });
-    }
+    });
 
     bodyEl.querySelectorAll('[data-inspect-stop]').forEach(el => {
       el.addEventListener('click', () => {
@@ -754,6 +849,8 @@
         map.flyTo([stop.lat, stop.lng], Math.max(map.getZoom(), targetZoom), { duration: 0.7 });
       });
     });
+
+    bodyEl.scrollTop = prevScroll;
   }
 
   // ==================== RIGHT INSPECTOR CARD ====================
@@ -920,8 +1017,10 @@
   function selectView(view) {
     stopPlaybackIfManual();
     state.view = view;
+    state.placeFilter = 'all';
     state.activeStopId = null;
     document.getElementById('poiInspector').classList.remove('open');
+    document.getElementById('drawerBody').scrollTop = 0;
     renderDock();
     renderDrawer();
     renderMap(true);
