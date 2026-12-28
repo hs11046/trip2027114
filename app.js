@@ -138,7 +138,59 @@
   }
 
   function googleMapsUrl(lat, lng, label) {
-    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lat + ',' + lng)}`;
+    const q = label ? label : (lat + ',' + lng);
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+  }
+
+  const CROWD_LEVEL_TEXT = {
+    0: '未营业 / 午休',
+    1: '空闲 · 基本免排队',
+    2: '适中 · 略等约 5–10 分',
+    3: '较挤 · 预计排队 15–30 分',
+    4: '高峰爆满 · 预计 30–60 分+'
+  };
+
+  function crowdChipHtml(crowd) {
+    if (!crowd) return '';
+    const mapLabel = {
+      high: '🔥 高峰排队',
+      medium: '⏱ 饭点略等',
+      low: '🟢 较宽松'
+    };
+    return `<span class="crowd-chip ${crowd.level}">${mapLabel[crowd.level] || '⏱ 适中'}</span>`;
+  }
+
+  function renderCrowdCardHtml(crowd) {
+    if (!crowd) return '';
+    const slots = crowd.slots || [];
+    return `
+      <div class="crowd-card">
+        <div class="crowd-card-head">
+          <span class="crowd-card-title">📊 时段拥挤度参考 ${crowdChipHtml(crowd)}</span>
+          ${crowd.reservation ? `<span class="crowd-res-tag">${crowd.reservation}</span>` : ''}
+        </div>
+        <div class="crowd-hover-readout" id="crowdReadout">
+          <span>悬停或点按柱条查看各时段排队情况</span>
+        </div>
+        <div class="crowd-bars">
+          ${slots.map((sl, i) => `
+            <div class="crowd-col" data-crowd-idx="${i}" title="${sl.t} · ${CROWD_LEVEL_TEXT[sl.v] || ''}">
+              <div class="crowd-bar-track">
+                <div class="crowd-bar lv-${sl.v}"></div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        <div class="crowd-labels">
+          ${slots.map(sl => `<div class="crowd-time-lbl">${sl.t}</div>`).join('')}
+        </div>
+        <div class="crowd-meta-lines">
+          <div><strong>⏳ 排队参考：</strong>${crowd.waitNote}</div>
+          <div><strong>🎯 错峰建议：</strong>${crowd.bestTime}</div>
+        </div>
+        <div class="crowd-footnote">※ 依据历史客流与口碑规律估算；点击下方「Google 地图」可查看当日实时人流</div>
+      </div>
+    `;
   }
 
   function midpointOf(waypoints) {
@@ -599,6 +651,7 @@
             </div>
             <div class="stop-meta">
               <span>${s.timeSlot}</span>
+              ${s.crowd ? crowdChipHtml(s.crowd) : ''}
               ${s.price && s.price !== '—' ? `<span>· ${s.price}</span>` : ''}
             </div>
             <div class="stop-desc">${s.description}</div>
@@ -696,6 +749,20 @@
     `;
     el.classList.add('open');
     document.getElementById('closeInspectorBtn').onclick = closeInspector;
+
+    if (stop.crowd && stop.crowd.slots) {
+      const readout = document.getElementById('crowdReadout');
+      el.querySelectorAll('[data-crowd-idx]').forEach(col => {
+        const showSlot = () => {
+          const sl = stop.crowd.slots[Number(col.dataset.crowdIdx)];
+          if (sl && readout) {
+            readout.innerHTML = `<strong style="color:var(--ink)">${sl.t}</strong><span>${CROWD_LEVEL_TEXT[sl.v] || ''}</span>`;
+          }
+        };
+        col.addEventListener('mouseenter', showSlot);
+        col.addEventListener('click', showSlot);
+      });
+    }
     document.getElementById('jumpHotelDayBtn').onclick = () => selectView(hotel.days[0]);
     renderMap(false);
   }
@@ -731,6 +798,7 @@
           <div class="inspector-kv"><span class="inspector-kv-label">位置</span><span class="inspector-kv-val">${stop.address}</span></div>
         </div>
         <div class="inspector-desc">${stop.description}</div>
+        ${stop.crowd ? renderCrowdCardHtml(stop.crowd) : ''}
         ${stop.highlights && stop.highlights.length ? `
           <div class="inspector-highlights">
             ${stop.highlights.map(h => `<span class="hl-chip">${h}</span>`).join('')}
@@ -746,13 +814,27 @@
           ${belongsToOtherRoute ? `
             <button class="inspector-btn" id="switchMatchingRouteBtn">⇄ 切换至此路线</button>
           ` : ''}
-          <a class="inspector-btn gmap" href="${googleMapsUrl(stop.lat, stop.lng, stop.jpName)}" target="_blank" rel="noopener">📍 Google 地图</a>
+          <a class="inspector-btn gmap" href="${googleMapsUrl(stop.lat, stop.lng, stop.jpName)}" target="_blank" rel="noopener">📍 Google 地图${stop.crowd ? '·实时人流' : ''}</a>
         </div>
       </div>
     `;
     el.classList.add('open');
 
     document.getElementById('closeInspectorBtn').onclick = closeInspector;
+
+    if (stop.crowd && stop.crowd.slots) {
+      const readout = document.getElementById('crowdReadout');
+      el.querySelectorAll('[data-crowd-idx]').forEach(col => {
+        const showSlot = () => {
+          const sl = stop.crowd.slots[Number(col.dataset.crowdIdx)];
+          if (sl && readout) {
+            readout.innerHTML = `<strong style="color:var(--ink)">${sl.t}</strong><span>${CROWD_LEVEL_TEXT[sl.v] || ''}</span>`;
+          }
+        };
+        col.addEventListener('mouseenter', showSlot);
+        col.addEventListener('click', showSlot);
+      });
+    }
 
     const togglePickBtn = document.getElementById('togglePickBtn');
     if (togglePickBtn) {

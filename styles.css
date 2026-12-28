@@ -895,6 +895,138 @@ html, body {
   border-left: 3px solid var(--hotel);
   color: #6b450d;
 }
+
+/* ================= CROWD FORECAST WIDGET ================= */
+.crowd-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+.crowd-chip.high {
+  background: rgba(200, 55, 45, 0.12);
+  color: #b4281e;
+}
+.crowd-chip.medium {
+  background: rgba(217, 144, 38, 0.15);
+  color: #9e6108;
+}
+.crowd-chip.low {
+  background: rgba(30, 135, 86, 0.12);
+  color: #166e45;
+}
+
+.crowd-card {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.85);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.crowd-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.crowd-card-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.crowd-res-tag {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(23, 35, 59, 0.07);
+  color: var(--ink-muted);
+}
+.crowd-hover-readout {
+  font-size: 11px;
+  color: var(--ink-muted);
+  min-height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.crowd-bars {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  align-items: end;
+  height: 58px;
+  padding: 4px 2px 0;
+  border-bottom: 1px solid var(--border);
+}
+.crowd-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+  cursor: pointer;
+}
+.crowd-bar-track {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.crowd-bar {
+  width: 72%;
+  border-radius: 4px 4px 1px 1px;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+.crowd-col:hover .crowd-bar {
+  transform: scaleY(1.06);
+  filter: brightness(1.08);
+}
+.crowd-bar.lv-0 { height: 6px; background: repeating-linear-gradient(45deg, #cbd5e1, #cbd5e1 2px, #e2e8f0 2px, #e2e8f0 4px); }
+.crowd-bar.lv-1 { height: 28%; background: #22a06b; }
+.crowd-bar.lv-2 { height: 54%; background: #d99026; }
+.crowd-bar.lv-3 { height: 78%; background: #e0622d; }
+.crowd-bar.lv-4 { height: 100%; background: #c8372d; }
+
+.crowd-labels {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  margin-top: -3px;
+}
+.crowd-time-lbl {
+  text-align: center;
+  font-family: 'SF Mono', 'Menlo', 'Consolas', monospace;
+  font-size: 9.5px;
+  color: var(--ink-subtle);
+}
+.crowd-meta-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11.2px;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+.crowd-meta-lines strong {
+  color: var(--ink);
+}
+.crowd-footnote {
+  font-size: 10px;
+  color: var(--ink-subtle);
+  line-height: 1.35;
+}
 .inspector-actions {
   display: flex;
   gap: 8px;
