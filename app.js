@@ -160,6 +160,33 @@
     return `<span class="crowd-chip ${crowd.level}">${mapLabel[crowd.level] || '⏱ 适中'}</span>`;
   }
 
+  function renderTimetableCardHtml(tt, openByDefault = false) {
+    const isBus = tt.mode && (tt.mode.includes('巴士') || tt.mode.includes('接驳') || tt.mode.includes('出租车'));
+    return `
+      <details class="tt-card" ${openByDefault ? 'open' : ''}>
+        <summary>
+          <div class="tt-head-left">
+            <div class="tt-title">${tt.icon || '🚌'} ${tt.title}</div>
+            <div class="tt-sub">${tt.mode} · ${tt.fare}</div>
+          </div>
+          <span class="tt-badge">${tt.badge}</span>
+        </summary>
+        <div class="tt-body">
+          ${(tt.timetables || []).map(row => `
+            <div class="tt-dir-block">
+              <div class="tt-dir-label">${row.dir}</div>
+              <div class="tt-chips">
+                ${row.times.map(t => `<span class="tt-chip ${isBus ? 'bus' : ''}">${t}</span>`).join('')}
+              </div>
+            </div>
+          `).join('')}
+          ${tt.note ? `<div class="tt-note">💡 ${tt.note}</div>` : ''}
+          <div class="tt-disclaimer">※ 参考2025–2026冬季/平日标准时刻，2027年1月出行前建议用 Google Maps / Yahoo!乗換案内 复核最新时刻</div>
+        </div>
+      </details>
+    `;
+  }
+
   function renderCrowdCardHtml(crowd) {
     if (!crowd) return '';
     const slots = crowd.slots || [];
@@ -669,6 +696,18 @@
         <div class="route-options-list">${routesHtml}</div>
       </div>
 
+      ${dayObj.backupTransits && dayObj.backupTransits.length ? `
+        <div>
+          <div class="section-label">
+            <span>🚌 短途备选公交 & 时刻表（防错车）</span>
+            <span>点击展开</span>
+          </div>
+          <div class="transit-backup-list">
+            ${dayObj.backupTransits.map((tt, idx) => renderTimetableCardHtml(tt, dayObj.day === 5 && idx < 2)).join('')}
+          </div>
+        </div>
+      ` : ''}
+
       ${hotel ? `
         <div>
           <div class="section-label"><span>${dayObj.day === 9 ? '退房住宿（Agoda 已确认）' : '当日入住酒店（Agoda 已确认）'}</span></div>
@@ -799,6 +838,11 @@
         </div>
         <div class="inspector-desc">${stop.description}</div>
         ${stop.crowd ? renderCrowdCardHtml(stop.crowd) : ''}
+        ${stop.transitIds && dayObj.backupTransits ? `
+          <div class="transit-backup-list">
+            ${dayObj.backupTransits.filter(t => stop.transitIds.includes(t.id)).map(t => renderTimetableCardHtml(t, true)).join('')}
+          </div>
+        ` : ''}
         ${stop.highlights && stop.highlights.length ? `
           <div class="inspector-highlights">
             ${stop.highlights.map(h => `<span class="hl-chip">${h}</span>`).join('')}
